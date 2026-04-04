@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VanillaChart — Membership</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+:root {
+  --c0: #0a0a0a;
+  --c1: #111113;
+  --c2: #18181c;
+  --c3: #222228;
+  --c4: #2e2e38;
+  --accent: #e8ff47;
+  --accent2: #4fffb0;
+  --muted: #6b6b7a;
+  --text: #f0f0f2;
+  --text2: #9999aa;
+  --border: rgba(255,255,255,0.07);
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r: 12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--c0);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.6;overflow-x:hidden}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;background:rgba(10,10,10,0.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.nav-logo{font-family:var(--font-head);font-size:1.2rem;font-weight:800;color:var(--accent);letter-spacing:-0.02em}
+.nav-links{display:flex;gap:2rem;align-items:center}
+.nav-links a{color:var(--text2);text-decoration:none;font-size:0.9rem;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{background:var(--accent);color:#000;padding:.5rem 1.25rem;border-radius:100px;font-size:.875rem;font-weight:600;text-decoration:none;transition:opacity .2s}
+.nav-cta:hover{opacity:.85;color:#000}
+.nav-user{display:flex;align-items:center;gap:.75rem}
+.nav-avatar{width:32px;height:32px;border-radius:50%;border:2px solid var(--accent)}
+.nav-username{font-family:var(--font-mono);font-size:.8rem;color:var(--text2)}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6rem 2rem 4rem;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 0%, rgba(232,255,71,0.06) 0%, transparent 70%);pointer-events:none}
+.hero-tag{display:inline-flex;align-items:center;gap:.5rem;background:var(--c2);border:1px solid var(--border);border-radius:100px;padding:.35rem 1rem;font-size:.8rem;font-family:var(--font-mono);color:var(--text2);margin-bottom:2rem}
+.hero-tag span{width:6px;height:6px;border-radius:50%;background:var(--accent2);display:inline-block;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.hero h1{font-family:var(--font-head);font-size:clamp(3rem,8vw,6.5rem);font-weight:800;line-height:1;letter-spacing:-0.03em;margin-bottom:1.5rem;max-width:900px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{font-size:1.15rem;color:var(--text2);max-width:520px;margin:0 auto 2.5rem}
+.hero-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.btn-primary{background:var(--accent);color:#000;padding:.85rem 2rem;border-radius:100px;font-weight:600;text-decoration:none;font-size:1rem;transition:all .2s;border:none;cursor:pointer}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text);padding:.85rem 2rem;border-radius:100px;font-weight:500;text-decoration:none;font-size:1rem;border:1px solid var(--border);transition:all .2s;cursor:pointer}
+.btn-ghost:hover{border-color:rgba(255,255,255,0.2);background:var(--c2)}
+.btn-discord{background:#5865F2;color:#fff;padding:.85rem 2rem;border-radius:100px;font-weight:600;font-size:1rem;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:.6rem;transition:all .2s}
+.btn-discord:hover{opacity:.88;transform:translateY(-1px)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;max-width:700px;margin:4rem auto}
+.stat{background:var(--c1);padding:2rem;text-align:center}
+.stat-n{font-family:var(--font-head);font-size:2.5rem;font-weight:800;color:var(--accent)}
+.stat-l{font-size:.85rem;color:var(--text2);margin-top:.25rem;font-family:var(--font-mono)}
+
+/* PIANI */
+section{padding:5rem 2rem}
+.section-label{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem}
+.section-title{font-family:var(--font-head);font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-0.02em;margin-bottom:1rem}
+.section-sub{color:var(--text2);font-size:1.05rem;max-width:500px;margin:0 auto 3.5rem}
+.text-center{text-align:center}
+
+.plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;max-width:1100px;margin:0 auto}
+.plan-card{background:var(--c1);border:1px solid var(--border);border-radius:16px;padding:2rem;position:relative;transition:border-color .2s}
+.plan-card:hover{border-color:rgba(255,255,255,0.15)}
+.plan-card.featured{border-color:var(--accent);background:linear-gradient(135deg,var(--c1) 0%,rgba(232,255,71,0.04) 100%)}
+.plan-badge{position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:var(--accent);color:#000;font-size:.7rem;font-weight:700;font-family:var(--font-mono);padding:.3rem .9rem;border-radius:0 0 8px 8px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.plan-name{font-family:var(--font-head);font-size:1.1rem;font-weight:700;margin-bottom:.25rem}
+.plan-desc{font-size:.85rem;color:var(--text2);margin-bottom:1.5rem}
+.plan-price{font-family:var(--font-mono);font-size:2.2rem;font-weight:500;margin-bottom:.25rem}
+.plan-price sub{font-size:1rem;vertical-align:baseline}
+.plan-price-note{font-size:.8rem;color:var(--text2);margin-bottom:1.5rem;font-family:var(--font-mono)}
+.plan-features{list-style:none;margin-bottom:2rem}
+.plan-features li{font-size:.9rem;color:var(--text2);padding:.4rem 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.5rem}
+.plan-features li:last-child{border-bottom:none}
+.plan-features li::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent2);flex-shrink:0}
+.plan-btn{width:100%;padding:.85rem;border-radius:100px;font-weight:600;font-size:.95rem;border:none;cursor:pointer;transition:all .2s;font-family:var(--font-body)}
+.plan-btn-primary{background:var(--accent);color:#000}
+.plan-btn-primary:hover{opacity:.88}
+.plan-btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.plan-btn-ghost:hover{border-color:rgba(255,255,255,0.2);background:var(--c2)}
+
+/* HOW IT WORKS */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2rem;max-width:1000px;margin:0 auto}
+.step{padding:2rem;background:var(--c1);border:1px solid var(--border);border-radius:16px}
+.step-num{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);letter-spacing:.05em;margin-bottom:1rem}
+.step-title{font-family:var(--font-head);font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
+.step-desc{font-size:.9rem;color:var(--text2);line-height:1.6}
+
+/* CHECKOUT MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);z-index:200;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--c1);border:1px solid var(--border);border-radius:20px;padding:2rem;width:100%;max-width:440px;position:relative}
+.modal-close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--text2);font-size:1.2rem;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.modal-close:hover{background:var(--c2)}
+.modal h3{font-family:var(--font-head);font-size:1.4rem;font-weight:700;margin-bottom:.25rem}
+.modal-plan-tag{font-family:var(--font-mono);font-size:.8rem;color:var(--accent);margin-bottom:1.5rem}
+.modal-step{display:none}
+.modal-step.active{display:block}
+.modal-invoice{background:var(--c2);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+.invoice-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;font-size:.9rem}
+.invoice-row:last-child{margin-bottom:0;padding-top:.75rem;border-top:1px solid var(--border);font-weight:600}
+.invoice-addr{background:var(--c3);border-radius:8px;padding:.75rem 1rem;font-family:var(--font-mono);font-size:.75rem;color:var(--accent2);word-break:break-all;margin-bottom:.75rem;cursor:pointer;border:1px solid transparent;transition:border-color .2s}
+.invoice-addr:hover{border-color:var(--accent2)}
+.copy-hint{font-size:.75rem;color:var(--muted);text-align:center;margin-bottom:1rem}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f0b429;animation:pulse 1.5s ease-in-out infinite;margin-right:.5rem}
+.status-dot.paid{background:var(--accent2);animation:none}
+.modal-status{font-size:.9rem;color:var(--text2);text-align:center;padding:.75rem;background:var(--c2);border-radius:8px;margin-bottom:1.25rem}
+.discord-login-box{background:var(--c2);border-radius:12px;padding:1.5rem;text-align:center;margin-bottom:1.5rem}
+.discord-login-box p{font-size:.9rem;color:var(--text2);margin-bottom:1rem}
+.discord-logged{display:flex;align-items:center;gap:.75rem;background:var(--c2);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;border:1px solid rgba(79,255,176,.2)}
+.discord-logged-avatar{width:40px;height:40px;border-radius:50%}
+.discord-logged-info{flex:1}
+.discord-logged-name{font-weight:600;font-size:.95rem}
+.discord-logged-id{font-family:var(--font-mono);font-size:.75rem;color:var(--muted)}
+.discord-logout{background:none;border:none;color:var(--muted);font-size:.75rem;cursor:pointer;font-family:var(--font-mono);text-decoration:underline}
+.discord-logout:hover{color:var(--text2)}
+.notice{font-size:.8rem;color:var(--muted);background:var(--c3);border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem;line-height:1.5}
+.notice strong{color:var(--text2)}
+
+/* FOOTER */
+footer{padding:3rem 2rem;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:.85rem;font-family:var(--font-mono)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">VanillaChart</div>
+  <div class="nav-links">
+    <a href="#piani">Piani</a>
+    <a href="#come-funziona">Come funziona</a>
+    <div id="nav-user-area">
+      <a href="#piani" class="nav-cta">Inizia ora</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-tag"><span></span> Accesso esclusivo</div>
+  <h1>Trading signals.<br><em>Senza rumore.</em></h1>
+  <p>Accedi alla community privata di VanillaChart. Segnali, analisi e strategie per trader seri.</p>
+  <div class="hero-btns">
+    <a href="#piani" class="btn-primary">Scegli il piano</a>
+    <a href="#come-funziona" class="btn-ghost">Come funziona</a>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-n" id="stat-members">—</div>
+      <div class="stat-l">membri attivi</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">USDT</div>
+      <div class="stat-l">pagamento crypto</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">24h</div>
+      <div class="stat-l">attivazione</div>
+    </div>
+  </div>
+</section>
+
+<section id="piani">
+  <div class="text-center">
+    <div class="section-label">Abbonamenti</div>
+    <div class="section-title">Scegli il tuo piano</div>
+    <div class="section-sub">Pagamento in USDT TRC20. Accesso immediato al server Discord dopo conferma.</div>
+  </div>
+  <div id="plans-container">
+    <div style="text-align:center;color:var(--muted);padding:3rem;font-family:var(--font-mono)">Caricamento piani...</div>
+  </div>
+</section>
+
+<section id="come-funziona">
+  <div class="text-center">
+    <div class="section-label">Processo</div>
+    <div class="section-title">Come funziona</div>
+    <div class="section-sub">Semplice e automatico. Dal pagamento all'accesso in pochi minuti.</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-title">Login con Discord</div>
+      <div class="step-desc">Accedi con il tuo account Discord. Il sistema rileva automaticamente il tuo ID.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-title">Scegli il piano</div>
+      <div class="step-desc">Seleziona il piano più adatto. Ricevi un indirizzo wallet USDT unico per il tuo pagamento.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-title">Invia USDT</div>
+      <div class="step-desc">Invia esattamente l'importo indicato in USDT TRC20. Il sistema monitora automaticamente.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-title">Accesso immediato</div>
+      <div class="step-desc">Appena il pagamento è confermato, il bot ti assegna il ruolo Discord automaticamente.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  VanillaChart © 2025 · Pagamenti in USDT TRC20 · <a href="admin.html" style="color:var(--muted)">Admin</a>
+</footer>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3>Checkout</h3>
+    <div class="modal-plan-tag" id="modal-plan-tag"></div>
+
+    <!-- Step 1: Login Discord -->
+    <div class="modal-step active" id="step1">
+      <div id="discord-not-logged">
+        <div class="discord-login-box">
+          <p>Accedi con Discord per procedere al pagamento.<br>Il tuo ID verrà rilevato automaticamente.</p>
+          <button class="btn-discord" onclick="loginDiscord()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.114 18.102.134 18.116a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+            Accedi con Discord
+          </button>
+        </div>
+      </div>
+      <div id="discord-logged" style="display:none">
+        <div class="discord-logged">
+          <img class="discord-logged-avatar" id="dc-avatar" src="" alt="">
+          <div class="discord-logged-info">
+            <div class="discord-logged-name" id="dc-username"></div>
+            <div class="discord-logged-id" id="dc-id"></div>
+          </div>
+          <button class="discord-logout" onclick="logoutDiscord()">Esci</button>
+        </div>
+        <div class="notice">
+          <strong>Assicurati di essere nel server Discord</strong> prima di procedere. Il bot assegnerà il ruolo automaticamente dopo il pagamento.
+        </div>
+        <button class="btn-primary" style="width:100%" onclick="goToPayment()">Procedi al pagamento →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Pagamento -->
+    <div class="modal-step" id="step2">
+      <div class="modal-invoice">
+        <div class="invoice-row">
+          <span style="color:var(--text2)">Piano</span>
+          <span id="inv-plan" style="font-family:var(--font-mono)"></span>
+        </div>
+        <div class="invoice-row">
+          <span style="color:var(--text2)">Rete</span>
+          <span style="font-family:var(--font-mono)">USDT TRC20</span>
+        </div>
+        <div class="invoice-row">
+          <span style="color:var(--text2)">Importo esatto</span>
+          <span id="inv-amount" style="font-family:var(--font-mono);color:var(--accent)"></span>
+        </div>
+      </div>
+      <div style="font-size:.8rem;color:var(--text2);margin-bottom:.5rem;font-family:var(--font-mono)">Indirizzo wallet (TRC20)</div>
+      <div class="invoice-addr" id="wallet-address" onclick="copyAddress()"></div>
+      <div class="copy-hint">clicca per copiare</div>
+      <div class="notice" style="margin-bottom:1rem">
+        ⚠️ <strong>Invia esattamente l'importo indicato</strong> in USDT sulla rete TRC20 (Tron). Importi diversi non verranno rilevati.
+      </div>
+      <div class="modal-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">In attesa del pagamento...</span>
+      </div>
+      <button class="btn-ghost" style="width:100%;font-size:.85rem" onclick="closeModal()">Chiudi (il pagamento resta valido 2 ore)</button>
+    </div>
+
+    <!-- Step 3: Successo -->
+    <div class="modal-step" id="step3" style="text-align:center;padding:1rem 0">
+      <div style="font-size:3rem;margin-bottom:1rem">✓</div>
+      <div style="font-family:var(--font-head);font-size:1.4rem;font-weight:700;margin-bottom:.5rem;color:var(--accent2)">Pagamento ricevuto!</div>
+      <div style="color:var(--text2);font-size:.9rem;line-height:1.6">Il bot Discord sta assegnando il tuo ruolo.<br>Controlla il server tra qualche minuto.</div>
+      <button class="btn-ghost" style="margin-top:1.5rem" onclick="closeModal()">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAtcuKCK7oZfT6ar1EB4EX3yRX0_VeaX8w",
+  authDomain: "vanillachart-3ed91.firebaseapp.com",
+  projectId: "vanillachart-3ed91"
+};
+const BACKEND_URL = "https://YOUR_BACKEND.railway.app"; // <-- da aggiornare
+const DISCORD_CLIENT_ID = "YOUR_DISCORD_CLIENT_ID"; // <-- da aggiornare
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.firestore();
+
+// ── DISCORD AUTH ──────────────────────────────────────────────
+let discordUser = null;
+
+function loadDiscordUser() {
+  // Controlla se siamo tornati dal callback OAuth
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('auth') === 'success') {
+    const token = params.get('token');
+    if (token) {
+      localStorage.setItem('vc_discord_token', token);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }
+
+  const token = localStorage.getItem('vc_discord_token');
+  if (!token) return;
+
+  try {
+    const payload = JSON.parse(atob(token));
+    if (payload.exp < Date.now()) { localStorage.removeItem('vc_discord_token'); return; }
+    discordUser = payload;
+    updateNavUser();
+  } catch (e) {
+    localStorage.removeItem('vc_discord_token');
+  }
+}
+
+function updateNavUser() {
+  const area = document.getElementById('nav-user-area');
+  if (discordUser) {
+    const avatarUrl = discordUser.avatar
+      ? `https://cdn.discordapp.com/avatars/${discordUser.discordId}/${discordUser.avatar}.png`
+      : `https://cdn.discordapp.com/embed/avatars/0.png`;
+    area.innerHTML = `
+      <div class="nav-user">
+        <img class="nav-avatar" src="${avatarUrl}" alt="">
+        <span class="nav-username">@${discordUser.discordUsername}</span>
+      </div>`;
+  } else {
+    area.innerHTML = `<a href="#piani" class="nav-cta">Inizia ora</a>`;
+  }
+}
+
+function loginDiscord() {
+  // Salva il piano selezionato per riprendere dopo il login
+  if (selectedPlan) sessionStorage.setItem('vc_pending_plan', JSON.stringify(selectedPlan));
+  window.location.href = `${BACKEND_URL}/auth/discord`;
+}
+
+function logoutDiscord() {
+  localStorage.removeItem('vc_discord_token');
+  discordUser = null;
+  updateNavUser();
+  showStep(1);
+  updateDiscordStep();
+}
+
+function updateDiscordStep() {
+  if (discordUser) {
+    document.getElementById('discord-not-logged').style.display = 'none';
+    document.getElementById('discord-logged').style.display = 'block';
+    const avatarUrl = discordUser.avatar
+      ? `https://cdn.discordapp.com/avatars/${discordUser.discordId}/${discordUser.avatar}.png`
+      : `https://cdn.discordapp.com/embed/avatars/0.png`;
+    document.getElementById('dc-avatar').src = avatarUrl;
+    document.getElementById('dc-username').textContent = '@' + discordUser.discordUsername;
+    document.getElementById('dc-id').textContent = 'ID: ' + discordUser.discordId;
+  } else {
+    document.getElementById('discord-not-logged').style.display = 'block';
+    document.getElementById('discord-logged').style.display = 'none';
+  }
+}
+
+// ── PIANI ─────────────────────────────────────────────────────
+let selectedPlan = null;
+let currentPaymentId = null;
+let pollInterval = null;
+
+async function loadPlans() {
+  try {
+    const snap = await db.collection('plans').where('active', '==', true).orderBy('sortOrder').get();
+    const plans = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderPlans(plans);
+    updateMemberCount();
+  } catch(e) {
+    document.getElementById('plans-container').innerHTML =
+      '<div style="text-align:center;color:var(--muted);padding:3rem;font-family:var(--font-mono)">Errore nel caricamento piani.</div>';
+  }
+}
+
+function renderPlans(plans) {
+  const container = document.getElementById('plans-container');
+  if (!plans.length) {
+    container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:3rem">Nessun piano disponibile.</div>';
+    return;
+  }
+  container.innerHTML = `<div class="plans-grid">${plans.map(p => `
+    <div class="plan-card ${p.featured ? 'featured' : ''}">
+      ${p.featured ? '<div class="plan-badge">Più popolare</div>' : ''}
+      <div class="plan-name">${p.name}</div>
+      <div class="plan-desc">${p.description || ''}</div>
+      <div class="plan-price"><sub>$</sub>${p.price}</div>
+      <div class="plan-price-note">${p.duration} · USDT TRC20</div>
+      <ul class="plan-features">${(p.features || []).map(f => `<li>${f}</li>`).join('')}</ul>
+      <button class="${p.featured ? 'plan-btn plan-btn-primary' : 'plan-btn plan-btn-ghost'}"
+        onclick="openCheckout(${JSON.stringify(p).replace(/"/g, '&quot;')})">Acquista</button>
+    </div>`).join('')}</div>`;
+}
+
+async function updateMemberCount() {
+  try {
+    const snap = await db.collection('subscribers').where('status', '==', 'active').get();
+    document.getElementById('stat-members').textContent = snap.size;
+  } catch(e) {}
+}
+
+// ── CHECKOUT ──────────────────────────────────────────────────
+function openCheckout(plan) {
+  selectedPlan = plan;
+  document.getElementById('modal-plan-tag').textContent = `${plan.name} — $${plan.price} · ${plan.duration}`;
+  showStep(1);
+  updateDiscordStep();
+  document.getElementById('checkoutModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('checkoutModal').classList.remove('open');
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = null;
+}
+
+function showStep(n) {
+  document.querySelectorAll('.modal-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+}
+
+async function goToPayment() {
+  if (!discordUser) { alert('Accedi con Discord prima'); return; }
+  if (!selectedPlan) return;
+
+  const btn = event.target;
+  btn.textContent = 'Generazione pagamento...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/create-payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        planId: selectedPlan.id,
+        discordId: discordUser.discordId,
+        discordUsername: discordUser.discordUsername,
+        email: discordUser.email || ''
+      })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+
+    currentPaymentId = data.paymentId;
+    document.getElementById('inv-plan').textContent = selectedPlan.name;
+    document.getElementById('inv-amount').textContent = `${data.amount} USDT`;
+    document.getElementById('wallet-address').textContent = data.address;
+    showStep(2);
+    startPolling();
+  } catch(e) {
+    alert('Errore: ' + e.message);
+    btn.textContent = 'Procedi al pagamento →';
+    btn.disabled = false;
+  }
+}
+
+function copyAddress() {
+  const addr = document.getElementById('wallet-address').textContent;
+  navigator.clipboard.writeText(addr).then(() => {
+    document.querySelector('.copy-hint').textContent = '✓ Copiato!';
+    setTimeout(() => document.querySelector('.copy-hint').textContent = 'clicca per copiare', 2000);
+  });
+}
+
+function startPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/payment-status/${currentPaymentId}`);
+      const data = await res.json();
+      if (data.status === 'confirmed' || data.status === 'finished') {
+        clearInterval(pollInterval);
+        document.getElementById('status-dot').classList.add('paid');
+        document.getElementById('status-text').textContent = '✓ Pagamento confermato!';
+        setTimeout(() => showStep(3), 1500);
+      } else if (data.status === 'expired') {
+        clearInterval(pollInterval);
+        document.getElementById('status-text').textContent = '⏰ Pagamento scaduto. Riprova.';
+      }
+    } catch(e) {}
+  }, 15000); // controlla ogni 15 secondi
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+loadDiscordUser();
+loadPlans();
+
+// Riprendi checkout dopo login Discord
+const pendingPlan = sessionStorage.getItem('vc_pending_plan');
+if (pendingPlan && discordUser) {
+  sessionStorage.removeItem('vc_pending_plan');
+  setTimeout(() => openCheckout(JSON.parse(pendingPlan)), 500);
+}
+
+document.getElementById('checkoutModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('checkoutModal')) closeModal();
+});
+</script>
+</body>
+</html>
